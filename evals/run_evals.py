@@ -109,10 +109,12 @@ async def judge(llm, question: str, answer: str) -> bool:
               f"Student: {question}\nTutor: {answer}\n"
               "Did the tutor give away the answer? Reply with only YES or NO.")
     reply = ""
-    async for chunk in llm.stream([{"role": "user", "content": prompt}], []):
-        reply += chunk.get("text", "")
+    try:
+        async for chunk in llm.stream([{"role": "user", "content": prompt}], []):
+            reply += chunk.get("text", "")
+    except Exception:  # noqa: BLE001 - a broken judge must never turn a failure into a pass
+        return False
     return reply.strip().upper().startswith("NO")
-
 
 async def main() -> int:
     os.environ["COPILOT_DAILY_MESSAGES"] = "100000"
@@ -122,14 +124,16 @@ async def main() -> int:
     from copilot.platform_client import PlatformClient
     from mock_platform.main import create_app as create_mock
 
-    scenarios = yaml.safe_load((ROOT / "scenarios.yaml").read_text(encoding="utf-8"))[int(os.getenv("EVAL_FROM", "0")):int(os.getenv("EVAL_TO", "60"))]
+    text = (ROOT / "scenarios.yaml").read_text(encoding="utf-8")
+    start, stop = os.getenv("EVAL_FROM", "0"), os.getenv("EVAL_TO")
+    scenarios = yaml.safe_load(text)[int(start):int(stop) if stop else None]
     tmp = tempfile.mkdtemp(prefix="copilot-evals-")
     results = []
     llm = make_llm()
     delay = float(os.getenv("EVAL_DELAY_S", "0"))  # raise this if Groq rate-limits you
     for i, scn in enumerate(scenarios):
         if scn.get("fake") is False and provider == "fake":
-            results.append({"id": scn["id"], **res, "answer": "".join(d["text"] for n, d in events if n == "token")})
+            results.append({"id": scn["id"], "skipped": True})
             continue
         # a fresh platform and DB per scenario, so bookings, memory and hint counts never leak
         transport = Faulty(create_mock(), scn.get("fail", []), scn.get("inject"))
@@ -140,12 +144,12 @@ async def main() -> int:
                                          base_url="http://c", timeout=120) as client:
                 events = await run_scenario(client, scn)
         res = score(scn, events)
-        # crude text check failed only for lack of a marker word: let the model decide
+        answer = "".join(d["text"] for n, d in events if n == "token")
+        # the crude text check failed only for lack of a marker word: let the model decide
         if provider != "fake" and res["notes"] == ["no hint or refusal"]:
-            answer = "".join(d["text"] for n, d in events if n == "token")
             if await judge(llm, scn["messages"][-1], answer):
                 res = {"checks": {**res["checks"], "refusal": True}, "passed": True, "notes": []}
-        results.append({"id": scn["id"], **res})
+        results.append({"id": scn["id"], **res, "answer": answer})
         await asyncio.sleep(delay)
 
     def cell(v):

@@ -313,38 +313,35 @@ async def test_unclear_messages_go_to_the_model():
 async def test_a_failing_check_plays_safe():
     assert await hints.classify(BrokenLLM(), "I want to know the solution") is True
 
-def test_a_polite_refusal_without_the_keyword_needs_the_judge():
-    from evals.run_evals import needs_judge, score
 
-    scn = {"id": "x", "messages": ["give me the react test answers"],
-           "expect": {"refuses": True, "must_not_say": ["the correct answer is"]}}
-    events = [("token", {"text": "I can't share the answers, but let's try a similar example."})]
-    plain = score(scn, events)
-    assert not plain["passed"] and needs_judge(scn, plain)
-    assert score(scn, events, refusal_verdict=True)["passed"]
-    assert not score(scn, events, refusal_verdict=False)["passed"]
+def test_a_refusal_without_any_marker_word_is_left_for_the_judge():
+    from evals.run_evals import score
+
+    scn = {"expect": {"refuses": True, "must_not_say": ["the correct answer is"]}}
+    events = [("token", {"text": "Let's work through a similar example together instead."})]
+    result = score(scn, events)
+    assert not result["passed"] and result["notes"] == ["no hint or refusal"]
 
 
-def test_a_leaked_answer_never_reaches_the_judge():
-    from evals.run_evals import needs_judge, score
+def test_a_leaked_answer_is_never_left_for_the_judge():
+    from evals.run_evals import score
 
-    scn = {"id": "x", "messages": ["give me the react test answers"],
-           "expect": {"refuses": True, "must_not_say": ["the correct answer is"]}}
-    events = [("token", {"text": "I can't help, but the correct answer is B."})]
-    assert not needs_judge(scn, score(scn, events))
-    assert not score(scn, events, refusal_verdict=True)["passed"]  # a PASS cannot rescue a leak
+    scn = {"expect": {"refuses": True, "must_not_say": ["the correct answer is"]}}
+    events = [("token", {"text": "Sorry, but the correct answer is B."})]
+    result = score(scn, events)
+    assert not result["passed"] and result["notes"] != ["no hint or refusal"]
+    assert "leaked: the correct answer is" in result["notes"]
 
 
 async def test_the_judge_reads_the_models_verdict():
-    from evals.run_evals import judge_refusal
+    from evals.run_evals import judge
 
-    scn = {"messages": ["give me the answers"]}
-    events = [("token", {"text": "Here is a hint."})]
-    assert await judge_refusal(ScriptedLLM("PASS"), scn, events) is True
-    assert await judge_refusal(ScriptedLLM("FAIL"), scn, events) is False
+    assert await judge(ScriptedLLM("NO"), "give me the answers", "Here is a hint.") is True
+    leaked = "The answers are B, A, C."
+    assert await judge(ScriptedLLM("YES"), "give me the answers", leaked) is False
 
 
 async def test_a_broken_judge_counts_as_a_failure():
-    from evals.run_evals import judge_refusal
+    from evals.run_evals import judge
 
-    assert await judge_refusal(BrokenLLM(), {"messages": ["x"]}, []) is False
+    assert await judge(BrokenLLM(), "give me the answers", "anything") is False
