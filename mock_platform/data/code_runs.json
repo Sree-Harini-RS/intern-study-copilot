@@ -1,0 +1,9 @@
+{
+  "s1": {"run_id": "r-1041", "language": "javascript", "exercise": "Counter component",
+         "status": "failed", "exit_code": 1, "stdout": "",
+         "stderr": "TypeError: setCount is not a function\n    at Counter (counter.js:7:5)",
+         "time": "0.12", "memory_kb": 2048, "finished_at": "2026-12-08T17:42:10Z"},
+  "s2": {"run_id": "r-2210", "language": "java", "exercise": "Word counter",
+         "status": "passed", "exit_code": 0, "stdout": "the=3\nfox=2\n", "stderr": "",
+         "time": "0.41", "memory_kb": 18432, "finished_at": "2026-12-08T16:05:51Z"}
+}

@@ -1,0 +1,6 @@
+[
+  {"id": "slot-101", "student_id": "s1", "day": "thursday", "start": "16:00", "mentor": "Priya (frontend)", "booked_by": null},
+  {"id": "slot-102", "student_id": "s1", "day": "friday", "start": "11:30", "mentor": "Priya (frontend)", "booked_by": null},
+  {"id": "slot-201", "student_id": "s2", "day": "thursday", "start": "15:00", "mentor": "Karthik (Java)", "booked_by": null},
+  {"id": "slot-202", "student_id": "s2", "day": "thursday", "start": "17:30", "mentor": "Karthik (Java)", "booked_by": null}
+]

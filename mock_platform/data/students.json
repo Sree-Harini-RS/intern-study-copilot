@@ -1,0 +1,39 @@
+{
+  "s1": {
+    "name": "Asha",
+    "today": {
+      "date": "2026-12-09",
+      "tasks": [
+        {"id": "t1", "kind": "lesson", "title": "useState and events", "minutes": 25},
+        {"id": "t2", "kind": "practice", "title": "Build the counter component", "minutes": 40},
+        {"id": "t3", "kind": "test", "title": "Retake: React basics test", "minutes": 20}
+      ]
+    },
+    "progress": {
+      "roadmap": "Frontend developer",
+      "stage": "React basics",
+      "percent": 38,
+      "streak_days": 4,
+      "lessons_done": 14,
+      "lessons_total": 37
+    }
+  },
+  "s2": {
+    "name": "Ben",
+    "today": {
+      "date": "2026-12-09",
+      "tasks": [
+        {"id": "t1", "kind": "lesson", "title": "Java collections: List and Map", "minutes": 30},
+        {"id": "t2", "kind": "practice", "title": "Word counter with a HashMap", "minutes": 35}
+      ]
+    },
+    "progress": {
+      "roadmap": "Java backend developer",
+      "stage": "Collections",
+      "percent": 52,
+      "streak_days": 9,
+      "lessons_done": 21,
+      "lessons_total": 40
+    }
+  }
+}
